@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>サイリスタの仕組み ─ わかりやすく解説</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@300;400;500;600;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1c25;
+    --surface2: #23263a;
+    --border: #2e3148;
+    --text: #e8eaf0;
+    --text-dim: #8b8fa6;
+    --accent: #3b82f6;
+    --accent2: #06b6d4;
+    --green: #22c55e;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --purple: #a855f7;
+    --grad1: linear-gradient(135deg, #3b82f6, #06b6d4);
+    --grad2: linear-gradient(135deg, #f59e0b, #ef4444);
+    --radius: 12px;
+    --radius-lg: 20px;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Noto Sans JP', 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.8;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── HERO ─── */
+  .hero {
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 24px;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(59,130,246,.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 50%, rgba(6,182,212,.12) 0%, transparent 60%),
+      var(--bg);
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 18px;
+    border-radius: 100px;
+    background: rgba(59,130,246,.12);
+    border: 1px solid rgba(59,130,246,.25);
+    font-size: 13px;
+    font-weight: 500;
+    color: #60a5fa;
+    margin-bottom: 24px;
+    letter-spacing: .3px;
+  }
+  .hero-badge svg { width: 16px; height: 16px; }
+
+  .hero h1 {
+    font-size: clamp(2.2rem, 6vw, 4.2rem);
+    font-weight: 800;
+    background: var(--grad1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.15;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .hero p.sub {
+    font-size: clamp(1rem, 2vw, 1.25rem);
+    color: var(--text-dim);
+    max-width: 620px;
+    margin: 0 auto 40px;
+    font-weight: 400;
+  }
+  .hero-scroll {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-dim);
+    font-size: 14px;
+    animation: bounce 2s infinite;
+  }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(8px)} }
+
+  /* ─── CONTAINER ─── */
+  .container { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+
+  /* ─── SECTION ─── */
+  section { padding: 70px 0; }
+  section + section { border-top: 1px solid var(--border); }
+
+  .section-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: var(--grad1);
+    font-size: 14px; font-weight: 700;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+  h2 {
+    font-size: clamp(1.5rem, 3.5vw, 2rem);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .section-desc {
+    color: var(--text-dim);
+    font-size: 15px;
+    margin-bottom: 36px;
+  }
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 28px 0 12px;
+    color: #93c5fd;
+  }
+  h3:first-of-type { margin-top: 0; }
+  p, li { color: #c8ccda; }
+  p { margin-bottom: 14px; }
+  ul, ol { padding-left: 22px; margin-bottom: 16px; }
+  li { margin-bottom: 6px; }
+
+  /* ─── CARD ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin: 24px 0;
+  }
+  .card p:last-child { margin-bottom: 0; }
+
+  .highlight { color: #fbbf24; font-weight: 600; }
+  .highlight-blue { color: #60a5fa; font-weight: 600; }
+
+  /* ─── SVG ILLUSTRATIONS ─── */
+  .fig-wrapper {
+    background: var(--surface2);
+    border-radius: var(--radius-lg);
+    padding: 32px 20px;
+    margin: 28px 0;
+    text-align: center;
+    overflow-x: auto;
+  }
+  .fig-wrapper svg { max-width: 100%; height: auto; }
+  .fig-caption {
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 10px;
+  }
+
+  /* ─── COMPARISON TABLE ─── */
+  .comp-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 20px 0;
+    border-radius: var(--radius);
+    overflow: hidden;
+    font-size: 14px;
+  }
+  .comp-table thead {
+    background: rgba(59,130,246,.15);
+  }
+  .comp-table th {
+    padding: 14px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: #93c5fd;
+    border-bottom: 1px solid var(--border);
+  }
+  .comp-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    color: #c8ccda;
+  }
+  .comp-table tbody tr:hover { background: rgba(59,130,246,.06); }
+  .comp-table tbody tr:last-child td { border-bottom: none; }
+
+  /* ─── ANATOMY ─── */
+  .anatomy-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin: 24px 0;
+  }
+  .anatomy-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+  }
+  .anatomy-item .label {
+    font-weight: 600;
+    font-size: 15px;
+    margin-top: 10px;
+  }
+  .anatomy-item .desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+  @media (max-width: 600px) { .anatomy-grid { grid-template-columns: 1fr; } }
+
+  /* ─── KEY POINT BOX ─── */
+  .key-point {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    background: rgba(59,130,246,.08);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 18px 22px;
+    margin: 24px 0;
+  }
+  .key-point-icon {
+    flex-shrink: 0;
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    margin-top: 2px;
+  }
+  .key-point p { margin: 0; font-size: 14px; }
+  .key-point strong { color: #93c5fd; }
+
+  /* ─── STEP FLOW ─── */
+  .step-flow { counter-reset: step; margin: 20px 0; }
+  .step-item {
+    counter-increment: step;
+    display: flex;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .step-item:last-child { border-bottom: none; }
+  .step-num {
+    flex-shrink: 0;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--grad1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .step-body h4 { font-size: 15px; font-weight: 600; margin-bottom: 4px; color: #e2e8f0; }
+  .step-body p { font-size: 14px; margin: 0; color: #a0a8c0; }
+
+  /* ─── TIMELINE ─── */
+  .timeline { position: relative; padding: 10px 0 10px 32px; margin: 20px 0; }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 0; bottom: 0;
+    width: 2px;
+    background: var(--border);
+  }
+  .tl-item { position: relative; margin-bottom: 20px; }
+  .tl-item::before {
+    content: '';
+    position: absolute;
+    left: -24px;
+    top: 8px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+  }
+  .tl-item .year {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: .5px;
+    text-transform: uppercase;
+  }
+  .tl-item p { font-size: 14px; margin: 2px 0 0; }
+
+  /* ─── MATH ─── */
+  .math {
+    display: inline-block;
+    background: rgba(59,130,246,.08);
+    color: #93c5fd;
+    padding: 2px 10px;
+    border-radius: 6px;
+    font-family: 'Inter', monospace;
+    font-size: 15px;
+  }
+
+  /* ─── QUIZ ─── */
+  .quiz-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin: 24px 0;
+    cursor: pointer;
+    user-select: none;
+  }
+  .quiz-q { font-weight: 600; margin-bottom: 10px; }
+  .quiz-a {
+    display: none;
+    padding: 14px;
+    background: rgba(34,197,94,.08);
+    border-radius: 8px;
+    font-size: 14px;
+    border-left: 3px solid var(--green);
+  }
+  .quiz-box.open .quiz-a { display: block; }
+  .quiz-hint {
+    font-size: 13px;
+    color: var(--accent);
+    margin-top: 6px;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    text-align: center;
+    padding: 40px 24px;
+    color: var(--text-dim);
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* ─── TERMINAL BLOCK ─── */
+  .term-block {
+    background: #0d0f14;
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    font-family: 'Inter', monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 16px 0;
+    border: 1px solid var(--border);
+  }
+  .term-block .comment { color: #6b7280; }
+  .term-block .kw { color: #f472b6; }
+  .term-block .val { color: #34d399; }
+  .term-block .sym { color: #fbbf24; }
+</style>
+</head>
+<body>
+
+<!-- ════════ HERO ════════ -->
+<header class="hero">
+  <div class="hero-badge">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+    パワーエレクトロニクス入門
+  </div>
+  <h1>サイリスタの仕組み</h1>
+  <p class="sub">半導体スイッチの巨人 — 大電力を制御する鍵。その動作原理から応用まで、図解でやさしく解説します。</p>
+  <div class="hero-scroll">▼ スクロールして読む</div>
+</header>
+
+<!-- ════════ 1. サイリスタとは ════════ -->
+<div class="container">
+
+<section>
+  <div class="section-number">1</div>
+  <h2>サイリスタとは？</h2>
+  <p class="section-desc">ダイオードやトランジスタと何が違うのか、まずは全体像から。</h3>
+
+  <p><strong>サイリスタ（Thyristor）</strong> は、<span class="highlight-blue">「ONにしたらOFFにできない」</span>というユニークな性質を持つ半導体スイッチング素子です。正式名称は <strong>SCR（Silicon Controlled Rectifier：シリコン制御整流器）</strong>。</p>
+
+  <p>最も一般的なタイプは <strong>逆阻止3端子サイリスタ</strong>。3本の端子（アノード・カソード・ゲート）を持ち、ゲートに短いパルス電流を流すだけで主回路がONになります。一度ONになると、ゲート信号を消しても導通状態が <span class="highlight">維持</span> されます。OFFにするには、主電流を一定値以下（保持電流）まで減らす必要があります。</p>
+
+  <!-- 比較表 -->
+  <table class="comp-table">
+    <thead><tr><th>素子</th><th>端子数</th><th>ONの方法</th><th>OFFの方法</th><th>特徴</th></tr></thead>
+    <tbody>
+      <tr><td>ダイオード</td><td>2 (A, K)</td><td>順方向電圧</td><td>逆電圧</td><td>受動的、制御不可</td></tr>
+      <tr><td>トランジスタ (BJT)</td><td>3 (C, B, E)</td><td>ベース電流</td><td>ベース電流遮断</td><td>増幅可能、連続制御</td></tr>
+      <tr><td><strong>サイリスタ</strong></td><td><strong>3 (A, K, G)</strong></td><td><strong>ゲートパルス</strong></td><td><strong>電流減少（ラッチオフ）</strong></td><td><strong>ラッチング動作、大電力向き</strong></td></tr>
+      <tr><td>MOSFET</td><td>3 (D, G, S)</td><td>ゲート電圧</td><td>ゲート電圧 OFF</td><td>高速スイッチング</td></tr>
+      <tr><td>IGBT</td><td>3 (C, G, E)</td><td>ゲート電圧</td><td>ゲート電圧 OFF</td><td>高耐圧・中速</td></tr>
+    </tbody>
+  </table>
+
+  <!-- SVG: シンボル比較 -->
+  <div class="fig-wrapper">
+    <svg viewBox="0 0 680 120" width="680" height="120">
+      <!-- ダイオード -->
+      <g transform="translate(40,20)">
+        <text x="60" y="-5" fill="#8b8fa6" font-size="11" text-anchor="middle" font-family="Noto Sans JP,Inter,sans-serif">ダイオード</text>
+        <polygon points="20,10 20,70 60,40" fill="none" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="60" y1="10" x2="60" y2="70" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="80" y1="40" x2="120" y2="40" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="0" y1="40" x2="20" y2="40" stroke="#e8eaf0" stroke-width="2"/>
+        <text x="30" y="90" fill="#8b8fa6" font-size="11" text-anchor="middle">A</text>
+        <text x="100" y="90" fill="#8b8fa6" font-size="11" text-anchor="middle">K</text>
+      </g>
+      <!-- トランジスタ (NPN) -->
+      <g transform="translate(220,20)">
+        <text x="60" y="-5" fill="#8b8fa6" font-size="11" text-anchor="middle" font-family="Noto Sans JP,Inter,sans-serif">BJT (NPN)</text>
+        <line x1="60" y1="10" x2="60" y2="30" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="40" y1="10" x2="80" y2="10" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="40" y1="10" x2="40" y2="50" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="80" y1="10" x2="80" y2="50" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="40" y1="50" x2="80" y2="50" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="60" y1="50" x2="60" y2="70" stroke="#e8eaf0" stroke-width="2"/>
+        <polygon points="50,50 70,50 60,58" fill="none" stroke="#e8eaf0" stroke-width="1.5"/>
+        <line x1="60" y1="0" x2="60" y2="-20" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="60" y1="-20" x2="100" y2="-20" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="80" y1="10" x2="110" y2="10" stroke="#e8eaf0" stroke-width="2"/>
+        <text x="10" y="60" fill="#8b8fa6" font-size="11">B</text>
+        <text x="100" y="16" fill="#8b8fa6" font-size="11">C</text>
+        <text x="100" y="-14" fill="#8b8fa6" font-size="11">E</text>
+      </g>
+      <!-- サイリスタ -->
+      <g transform="translate(430,20)">
+        <text x="60" y="-5" fill="#60a5fa" font-size="11" text-anchor="middle" font-weight="600" font-family="Noto Sans JP,Inter,sans-serif">サイリスタ (SCR)</text>
+        <polygon points="20,10 20,70 60,40" fill="none" stroke="#60a5fa" stroke-width="2.5"/>
+        <line x1="60" y1="10" x2="60" y2="70" stroke="#60a5fa" stroke-width="2.5"/>
+        <line x1="80" y1="40" x2="120" y2="40" stroke="#60a5fa" stroke-width="2.5"/>
+        <line x1="0" y1="40" x2="20" y2="40" stroke="#60a5fa" stroke-width="2.5"/>
+        <!-- ゲート線 -->
+        <line x1="60" y1="60" x2="80" y2="70" stroke="#fbbf24" stroke-width="2"/>
+        <line x1="80" y1="70" x2="120" y2="70" stroke="#fbbf24" stroke-width="2"/>
+        <text x="120" y="75" fill="#fbbf24" font-size="11">G (ゲート)</text>
+        <text x="20" y="90" fill="#60a5fa" font-size="11">A (アノード)</text>
+        <text x="100" y="90" fill="#60a5fa" font-size="11">K (カソード)</text>
+      </g>
+      <!-- MOSFET -->
+      <g transform="translate(570,20)">
+        <text x="55" y="-5" fill="#8b8fa6" font-size="11" text-anchor="middle" font-family="Noto Sans JP,Inter,sans-serif">MOSFET</text>
+        <line x1="20" y1="40" x2="50" y2="40" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="50" y1="15" x2="50" y2="65" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="50" y1="15" x2="70" y2="15" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="50" y1="65" x2="70" y2="65" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="70" y1="15" x2="70" y2="65" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="70" y1="40" x2="100" y2="40" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="50" y1="40" x2="50" y2="15" stroke="#e8eaf0" stroke-width="1.5" stroke-dasharray="3,2"/>
+        <text x="10" y="55" fill="#8b8fa6" font-size="11">G</text>
+        <text x="85" y="12" fill="#8b8fa6" font-size="11">D</text>
+        <text x="85" y="72" fill="#8b8fa6" font-size="11">S</text>
+      </g>
+    </svg>
+    <div class="fig-caption">▼ 各種半導体素子の回路記号。サイリスタはダイオードにゲート端子が加わった形。</div>
+  </div>
+</section>
+
+<!-- ════════ 2. 歴史 ════════ -->
+<section>
+  <div class="section-number">2</div>
+  <h2>発明と進化のあゆみ</h2>
+  <p class="section-desc">サイリスタはいつ、誰によって生まれたのか。</p>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="year">1956</div>
+      <p>ベル研究所が <strong>PNPN接合スイッチ</strong> を発明。これがサイリスタの原点。</p>
+    </div>
+    <div class="tl-item">
+      <div class="year">1957</div>
+      <p>ゼネラル・エレクトリック（GE）が <strong>SCR（Silicon Controlled Rectifier）</strong> として製品化。パワーエレクトロニクスの幕開け。</p>
+    </div>
+    <div class="tl-item">
+      <div class="year">1960s</div>
+      <p>位相制御による <strong>交流電力調整</strong> が普及。モーター制御・調光・加熱に爆発的に使われる。</p>
+    </div>
+    <div class="tl-item">
+      <div class="year">1970s～</div>
+      <p>GTO（ゲートターンオフサイリスタ）・トライアックなど派生素子が登場。高電圧直流送電（HVDC）にも採用。</p>
+    </div>
+    <div class="tl-item">
+      <div class="year">現代</div>
+      <p>IGBT/MOSFETに小中電力領域は譲ったものの、<strong>超大電流・高電圧</strong> の分野（HVDC、大規模モーター駆動、電気鉄道）で今も主力。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 3. 構造と動作原理 ════════ -->
+<section>
+  <div class="section-number">3</div>
+  <h2>構造と動作原理</h2>
+  <p class="section-desc">4層PNPN構造が生み出す「ラッチング」の不思議。</p>
+
+  <h3>4層PNPN構造</h3>
+  <p>サイリスタは <strong>P-N-P-N の4層構造</strong> を持つ半導体素子です。3つのPN接合（J1, J2, J3）を持ち、これがユニークなスイッチング特性を生み出します。</p>
+
+  <!-- SVG: 断面構造 -->
+  <div class="fig-wrapper">
+    <svg viewBox="0 0 520 200" width="520" height="200">
+      <!-- 半導体断面 -->
+      <!-- P層 (アノード) -->
+      <rect x="140" y="10" width="240" height="36" rx="4" fill="#3b82f6" opacity=".6"/>
+      <text x="260" y="33" fill="#3b82f6" font-size="13" text-anchor="middle" font-weight="600">P（アノード）</text>
+      <!-- N層 -->
+      <rect x="140" y="46" width="240" height="36" rx="4" fill="#a855f7" opacity=".6"/>
+      <text x="260" y="69" fill="#a855f7" font-size="13" text-anchor="middle" font-weight="600">N</text>
+      <!-- P層 (ゲート) -->
+      <rect x="140" y="82" width="240" height="36" rx="4" fill="#f59e0b" opacity=".6"/>
+      <text x="260" y="105" fill="#f59e0b" font-size="13" text-anchor="middle" font-weight="600">P（ゲート）</text>
+      <!-- N層 (カソード) -->
+      <rect x="140" y="118" width="240" height="36" rx="4" fill="#22c55e" opacity=".6"/>
+      <text x="260" y="141" fill="#22c55e" font-size="13" text-anchor="middle" font-weight="600">N（カソード）</text>
+
+      <!-- 接合ラベル -->
+      <line x1="130" y1="47" x2="130" y2="55" stroke="#ef4444" stroke-width="1.5"/>
+      <line x1="130" y1="55" x2="145" y2="55" stroke="#ef4444" stroke-width="1.5"/>
+      <text x="128" y="44" fill="#ef4444" font-size="10" text-anchor="end">J₁</text>
+
+      <line x1="390" y1="83" x2="390" y2="91" stroke="#ef4444" stroke-width="1.5"/>
+      <line x1="390" y1="91" x2="375" y2="91" stroke="#ef4444" stroke-width="1.5"/>
+      <text x="392" y="80" fill="#ef4444" font-size="10" text-anchor="start">J₂</text>
+
+      <line x1="130" y1="119" x2="130" y2="127" stroke="#ef4444" stroke-width="1.5"/>
+      <line x1="130" y1="127" x2="145" y2="127" stroke="#ef4444" stroke-width="1.5"/>
+      <text x="128" y="116" fill="#ef4444" font-size="10" text-anchor="end">J₃</text>
+
+      <!-- 端子 -->
+      <line x1="260" y1="10" x2="260" y2="-15" stroke="#e8eaf0" stroke-width="2"/>
+      <circle cx="260" cy="-15" r="3" fill="#e8eaf0"/>
+      <text x="260" y="-25" fill="#e8eaf0" font-size="12" text-anchor="middle">A（アノード）</text>
+
+      <line x1="220" y1="100" x2="220" y2="175" stroke="#fbbf24" stroke-width="2"/>
+      <circle cx="220" cy="175" r="3" fill="#fbbf24"/>
+      <text x="220" y="190" fill="#fbbf24" font-size="12" text-anchor="middle">G（ゲート）</text>
+
+      <line x1="300" y1="154" x2="300" y2="175" stroke="#e8eaf0" stroke-width="2"/>
+      <circle cx="300" cy="175" r="3" fill="#e8eaf0"/>
+      <text x="300" y="190" fill="#e8eaf0" font-size="12" text-anchor="middle">K（カソード）</text>
+
+      <!-- 等価回路 -->
+      <g transform="translate(20,30)">
+        <text x="0" y="-10" fill="#8b8fa6" font-size="10" font-family="Noto Sans JP,Inter,sans-serif">等価回路：</text>
+        <rect x="0" y="0" width="90" height="80" rx="6" fill="#0f1117" stroke="#2e3148" stroke-width="1"/>
+        <text x="45" y="20" fill="#e8eaf0" font-size="8" text-anchor="middle">P</text>
+        <text x="45" y="32" fill="#e8eaf0" font-size="8" text-anchor="middle">N</text>
+        <text x="45" y="44" fill="#e8eaf0" font-size="8" text-anchor="middle">P</text>
+        <text x="45" y="56" fill="#e8eaf0" font-size="8" text-anchor="middle">N</text>
+        <line x1="20" y1="10" x2="20" y2="4" stroke="#e8eaf0" stroke-width="1.5"/>
+        <line x1="20" y1="4" x2="60" y2="4" stroke="#e8eaf0" stroke-width="1.5"/>
+        <line x1="60" y1="4" x2="60" y2="10" stroke="#e8eaf0" stroke-width="1.5"/>
+        <line x1="20" y1="50" x2="20" y2="60" stroke="#e8eaf0" stroke-width="1.5"/>
+        <line x1="20" y1="60" x2="60" y2="60" stroke="#e8eaf0" stroke-width="1.5"/>
+        <line x1="60" y1="60" x2="60" y2="50" stroke="#e8eaf0" stroke-width="1.5"/>
+        <text x="35" y="72" fill="#8b8fa6" font-size="7" text-anchor="middle">PNP</text>
+        <text x="55" y="72" fill="#8b8fa6" font-size="7" text-anchor="middle">NPN</text>
+      </g>
+    </svg>
+    <div class="fig-caption">▼ サイリスタの断面構造と2トランジスタ等価回路。PNP + NPNが正帰還ループを構成。</div>
+  </div>
+
+  <h3>2トランジスタモデルで理解する</h3>
+  <p>サイリスタの動作は、<strong>PNPトランジスタとNPNトランジスタを組み合わせた等価回路</strong>で考えると直感的に理解できます。</p>
+
+  <div class="card">
+    <p><strong>🔑 ポイント：正帰還（ポジティブフィードバック）ループ</strong></p>
+    <p>PNPのコレクタ電流 → NPNのベースへ → NPNのコレクタ電流 → PNPのベースへ → PNPのコレクタ電流がさらに増加…</p>
+    <p>このループが一度回り始めると、<span class="highlight">ゲート信号を切ってもループが自己維持</span> します。これがラッチング（latching）動作です。</p>
+  </div>
+
+  <!-- SVG: 等価回路図 -->
+  <div class="fig-wrapper">
+    <svg viewBox="0 0 520 240" width="520" height="240">
+      <!-- 2トランジスタ等価回路 -->
+      <g transform="translate(20,10)">
+        <!-- PNP -->
+        <rect x="80" y="20" width="80" height="50" rx="4" fill="#3b82f6" opacity=".2" stroke="#3b82f6" stroke-width="1"/>
+        <text x="120" y="48" fill="#3b82f6" font-size="12" text-anchor="middle" font-weight="600">PNP</text>
+
+        <!-- NPN -->
+        <rect x="200" y="120" width="80" height="50" rx="4" fill="#22c55e" opacity=".2" stroke="#22c55e" stroke-width="1" style="transform:rotate(180deg)"/>
+        <text x="240" y="148" fill="#22c55e" font-size="12" text-anchor="middle" font-weight="600">NPN</text>
+
+        <!-- PNPエミッタ → アノード -->
+        <line x1="120" y1="20" x2="120" y2="-10" stroke="#e8eaf0" stroke-width="2"/>
+        <circle cx="120" cy="-10" r="3" fill="#e8eaf0"/>
+        <text x="120" y="-22" fill="#e8eaf0" font-size="12" text-anchor="middle">A</text>
+
+        <!-- PNPコレクタ → NPNベース -->
+        <line x1="160" y1="45" x2="210" y2="45" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <line x1="210" y1="45" x2="210" y2="120" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <text x="170" y="40" fill="#fbbf24" font-size="10">I<sub>C1</sub></text>
+
+        <!-- NPNコレクタ → PNPベース -->
+        <line x1="240" y1="170" x2="240" y2="210" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <line x1="240" y1="210" x2="80" y2="210" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <line x1="80" y1="210" x2="80" y2="60" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="150" y="205" fill="#fbbf24" font-size="10">I<sub>C2</sub></text>
+
+        <!-- NPNエミッタ → カソード -->
+        <line x1="200" y1="145" x2="180" y2="145" stroke="#e8eaf0" stroke-width="2"/>
+        <line x1="180" y1="125" x2="180" y2="165" stroke="#e8eaf0" stroke-width="2"/>
+        <text x="170" y="160" fill="#e8eaf0" font-size="12" text-anchor="end">K</text>
+
+        <!-- ゲート -->
+        <line x1="210" y1="145" x2="230" y2="145" stroke="#fbbf24" stroke-width="2"/>
+        <line x1="230" y1="145" x2="250" y2="165" stroke="#fbbf24" stroke-width="2"/>
+        <text x="255" y="170" fill="#fbbf24" font-size="12">G</text>
+
+        <!-- 可変抵抗（負荷） -->
+        <rect x="30" y="-10" width="20" height="40" rx="3" fill="none" stroke="#e8eaf0" stroke-width="1.5"/>
+        <line x1="40" y1="30" x2="40" y2="50" stroke="#e8eaf0" stroke-width="1.5"/>
+
+        <!-- 正帰還ループの矢印 -->
+        <path d="M 190 50 Q 260 50 260 90 Q 260 115 240 120" fill="none" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrowRed)"/>
+        <text x="265" y="85" fill="#ef4444" font-size="9">正帰還</text>
+
+        <!-- 矢印マーカー定義 -->
+        <defs>
+          <marker id="arrowRed" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><polygon points="0 0, 6 3, 0 6" fill="#ef4444"/></marker>
+        </defs>
+      </g>
+    </svg>
+    <div class="fig-caption">▼ 2トランジスタ等価回路。Ic₁ が Q2（NPN）のベースに、Ic₂ が Q1（PNP）のベースに流れ込み正帰還を形成する。</div>
+  </div>
+</section>
+
+<!-- ════════ 4. ON/OFF のしくみ ════════ -->
+<section>
+  <div class="section-number">4</div>
+  <h2>ON / OFF のしくみ</h2>
+  <p class="section-desc">ゲートパルスひとつでONになるが、OFFは自力ではできない。</p>
+
+  <div class="step-flow">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <h4>順方向電圧の印加（A＞K）</h4>
+        <p>アノードに正、カソードに負の電圧をかける。接合 J₁ と J₃ は順バイアス、J₂ は逆バイアス → 電流は流れない（<strong>順方向阻止状態</strong>）。</p>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <h4>ゲートにトリガパルスを入力</h4>
+        <p>ゲートーカソード間に短い正のパルス電流（数十mA〜数百mA）を流す。NPNトランジスタがON。</p>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <h4>正帰還による雪崩的導通</h4>
+        <p>NPNのON → PNPもON → さらにNPNを駆動… という正帰還ループが一瞬で立ち上がり、<span class="highlight">J₂ が降伏</span>。サイリスタはON状態（導通状態）に遷移。</p>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <h4>ラッチング（自己保持）</h4>
+        <p>ゲート信号をゼロにしても、主電流が正帰還ループを維持するのでON状態を <span class="highlight">保持し続ける</span>。これがサイリスタ最大の特徴。</p>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-num">5</div>
+      <div class="step-body">
+        <h4>OFFにするには主電流を減らす</h4>
+        <p>主電流を「保持電流（I<sub>H</sub>）」以下に減らすか、強制的に逆方向電圧をかける。交流回路では <strong>電流が自然にゼロクロスする</strong> タイミングで自動的にOFFになる。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SVG: 波形 -->
+  <div class="fig-wrapper">
+    <svg viewBox="0 0 520 280" width="520" height="280">
+      <!-- 交流電圧波形 -->
+      <g transform="translate(30,20)">
+        <text x="230" y="-5" fill="#8b8fa6" font-size="11" text-anchor="middle" font-family="Noto Sans JP,Inter,sans-serif">交流位相制御のタイミング図</text>
+
+        <!-- グリッド -->
+        <line x1="0" y1="40" x2="460" y2="40" stroke="#23263a" stroke-width="1"/>
+        <line x1="0" y1="120" x2="460" y2="120" stroke="#23263a" stroke-width="1"/>
+        <line x1="0" y1="200" x2="460" y2="200" stroke="#23263a" stroke-width="1"/>
+
+        <!-- X軸ラベル -->
+        <text x="0" y="230" fill="#8b8fa6" font-size="9">0°</text>
+        <text x="113" y="230" fill="#8b8fa6" font-size="9">90°</text>
+        <text x="226" y="230" fill="#8b8fa6" font-size="9">180°</text>
+        <text x="340" y="230" fill="#8b8fa6" font-size="9">270°</text>
+        <text x="452" y="230" fill="#8b8fa6" font-size="9">360°</text>
+
+        <!-- 電源電圧（正弦波） -->
+        <path d="M 0 120 Q 27 20 56 40 Q 85 60 113 120 Q 141 180 170 200 Q 198 220 226 120 Q 254 20 283 40 Q 311 60 339 120 Q 368 180 396 200 Q 425 220 452 120" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="4,2"/>
+        <text x="460" y="115" fill="#3b82f6" font-size="9">電源電圧</text>
+
+        <!-- ゲートパルス -->
+        <line x1="85" y1="60" x2="85" y2="130" stroke="#fbbf24" stroke-width="2"/>
+        <polygon points="82,60 88,60 88,40 82,40" fill="#fbbf24"/>
+        <text x="95" y="38" fill="#fbbf24" font-size="9">ゲートパルス（α=60°）</text>
+
+        <!-- 負荷電流（導通部分） -->
+        <path d="M 0 200 Q 27 200 56 200 Q 85 200 85 180 Q 90 120 113 120 Q 141 180 170 200 Q 198 220 226 200 Q 254 200 283 200 Q 311 200 339 200 Q 368 200 396 200 Q 425 200 452 200" fill="none" stroke="#22c55e" stroke-width="3"/>
+
+        <!-- 導通領域（塗り） -->
+        <path d="M 85 200 L 85 180 Q 90 120 113 120 Q 141 180 170 200 L 226 200 L 226 120 Q 180 154 170 200 Z" fill="#22c55e" opacity=".15"/>
+
+        <!-- 点弧角α -->
+        <path d="M 0 120 A 80 80 0 0 1 85 120" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3,2"/>
+        <text x="30" y="130" fill="#ef4444" font-size="10">α</text>
+
+        <!-- 導通角θ -->
+        <path d="M 85 120 A 80 80 0 0 0 226 120" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="3,2"/>
+        <text x="130" y="130" fill="#22c55e" font-size="10">θ</text>
+
+        <!-- ゼロクロス（自然転流） -->
+        <circle cx="226" cy="120" r="4" fill="#ef4444" opacity=".7"/>
+        <text x="232" y="132" fill="#ef4444" font-size="9">ゼロクロスでOFF</text>
+
+        <!-- Yラベル -->
+        <text x="-10" y="45" fill="#3b82f6" font-size="9">V</text>
+        <text x="-10" y="205" fill="#22c55e" font-size="9">I</text>
+      </g>
+    </svg>
+    <div class="fig-caption">▼ 交流位相制御の動作。点弧角 α（60°）でゲートパルスを入れ、電流ゼロクロスで自然転流（OFF）。</div>
+  </div>
+
+  <div class="key-point">
+    <div class="key-point-icon">💡</div>
+    <div><strong>重要：</strong> サイリスタは <strong>「一度ONにしたら自分ではOFFにできない」</strong> 半端型（ラッチング型）スイッチです。OFFにするには外部からの転流（主電流を強制的に減らす／逆電圧をかける）が必要です。交流回路であれば電流がゼロになるタイミング（ゼロクロス）で自然にOFFになります。</div>
+  </div>
+</section>
+
+<!-- ════════ 5. ゲートターンオフサイリスタ ════════ -->
+<section>
+  <div class="section-number">5</div>
+  <h2>GTO（ゲートターンオフサイリスタ）</h2>
+  <p class="section-desc">「ゲートでONもOFFもできる」進化版サイリスタ。</p>
+
+  <p>通常のサイリスタはゲートでOFFにできません。しかし <strong>GTO（Gate Turn-Off Thyristor）</strong> は、ゲートに <strong>負の大電流パルス</strong> を流すことで強制的にターンオフできます。</p>
+
+  <div class="comp-table">
+    <thead><tr><th>項目</th><th>通常サイリスタ</th><th>GTO</th></tr></thead>
+    <tbody>
+      <tr><td>OFF方法</td><td>電流ゼロクロス（自然転流）</td><td>負のゲートパルスで強制OFF</td></tr>
+      <tr><td>ゲート駆動</td><td>パルストリガ（+）のみ</td><td>ON: +パルス / OFF: 大電流-パルス</td></tr>
+      <tr><td>用途</td><td>交流位相制御、HVDC</td><td>インバータ、鉄道車両駆動</td></tr>
+      <tr><td>特徴</td><td>シンプル、低コスト、大容量</td><td>DCでも使える、やや複雑</td></tr>
+    </tbody>
+  </div>
+</section>
+
+<!-- ════════ 6. 主な特性 ════════ -->
+<section>
+  <div class="section-number">6</div>
+  <h2>重要な特性パラメータ</h2>
+  <p class="section-desc">データシートを読むための基礎知識。</p>
+
+  <div class="anatomy-grid">
+    <div class="anatomy-item">
+      <div class="label">V<sub>DRM</sub> / V<sub>RRM</sub></div>
+      <div class="desc">繰り返しピークオフ電圧。素子の耐圧定格。</div>
+    </div>
+    <div class="anatomy-item">
+      <div class="label">I<sub>T(AV)</sub></div>
+      <div class="desc">平均通電電流。連続して流せる最大電流。</div>
+    </div>
+    <div class="anatomy-item">
+      <div class="label">I<sub>GT</sub></div>
+      <div class="desc">ゲートトリガ電流。ONさせるのに必要な最小ゲート電流。</div>
+    </div>
+    <div class="anatomy-item">
+      <div class="label">I<sub>H</sub></div>
+      <div class="desc">保持電流。これ以下になると素子がOFFする。</div>
+    </div>
+    <div class="anatomy-item">
+      <div class="label">I<sub>L</sub></div>
+      <div class="desc">ラッチング電流。ゲートパルスを消してもONを維持できる最小電流。</div>
+    </div>
+    <div class="anatomy-item">
+      <div class="label">dv/dt</div>
+      <div class="desc">オフ状態での電圧上昇率の耐量。高すぎると誤点弧。</div>
+    </div>
+    <div class="anatomy-item">
+      <div class="label">t<sub>q</sub></div>
+      <div class="desc">ターンオフ時間。再び順電圧を印可するまで必要なオフ時間。</div>
+    </div>
+    <div class="anatomy-item">
+      <div class="label">V<sub>TM</sub></div>
+      <div class="desc">オン状態電圧降下。導通時のA-K間電圧（約1〜2V）。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 7. 主な応用 ════════ -->
+<section>
+  <div class="section-number">7</div>
+  <h2>実社会での応用例</h2>
+  <p class="section-desc">サイリスタは私たちの身の回りの様々な機器で活躍しています。</p>
+
+  <!-- 応用1 -->
+  <div class="card">
+    <h3>🔌 調光器（ライトコントロール）</h3>
+    <p>家庭用の白熱灯調光器はサイリスタ（トライアック）の代表的な応用です。<span class="highlight-blue">位相制御</span> によって電球に加わる実効電圧を調整し、明るさを連続的に変化させます。</p>
+    <p>ダイヤルを回すと点弧角が変わり、ONになるタイミングが前後にずれる → 負荷に供給される電力が変化 → 明るさが変わる、という仕組みです。</p>
+  </div>
+
+  <!-- 応用2 -->
+  <div class="card">
+    <h3>⚡ モーター速度制御</h3>
+    <p>電動ドリル、掃除機、洗濯機など、<strong>ユニバーサルモーター（整流子モーター）</strong> の速度制御に広く使われます。位相制御でモーターに加わる電圧を調整し、回転数を変えます。</p>
+  </div>
+
+  <!-- 応用3 -->
+  <div class="card">
+    <h3>🏭 大電力整流器（HVDC）</h3>
+    <p>高電圧直流送電（HVDC：High Voltage DC Transmission）では、<strong>超高压（数百kV）・大電流（数千A）</strong> の交流→直流変換、直流→交流変換にサイリスタバルブ（多数のサイリスタを直並列接続した装置）が使われています。</p>
+    <p>IGBTやMOSFETでは難しい Mega Watt 級の電力変換に、サイリスタは今も第一線で活躍中です。</p>
+  </div>
+
+  <!-- 応用4 -->
+  <div class="card">
+    <h3>🚃 電気鉄道</h3>
+    <p>電気鉄道の主変換装置（インバータ・コンバータ）にはGTOや <strong>GCT（Gate Commutated Turn-off Thyristor）</strong> が使われてきました。VVVFインバータ車両の登場はGTOの発展とともにありました。</p>
+  </div>
+
+  <!-- 応用5 -->
+  <div class="card">
+    <h3>🔥 誘導加熱（IH）・溶接機</h3>
+    <p>高周波誘導加熱やアーク溶接機の電力制御にもサイリスタが使われています。大電力を高効率でスイッチングできる点が評価されています。</p>
+  </div>
+</section>
+
+<!-- ════════ 8. 発展形 ════════ -->
+<section>
+  <div class="section-number">8</div>
+  <h2>サイリスタファミリー</h2>
+  <p class="section-desc">サイリスタにも様々なバリエーションがあります。</p>
+
+  <div class="comp-table">
+    <thead><tr><th>名称</th><th>略称</th><th>特徴</th></tr></thead>
+    <tbody>
+      <tr><td>逆阻止3端子サイリスタ</td><td>SCR</td><td>最も基本的なサイリスタ。逆方向も阻止。</td></tr>
+      <tr><td>トライアック</td><td>TRIAC</td><td>双方向導通可能。交流制御に最適（調光器など）。</td></tr>
+      <tr><td>ゲートターンオフサイリスタ</td><td>GTO</td><td>ゲートでONもOFFも可能。DCでも使える。</td></tr>
+      <tr><td>MOSゲートサイリスタ</td><td>MCT</td><td>MOSFETのように電圧駆動でON/OFF。</td></tr>
+      <tr><td>光トリガサイリスタ</td><td>LT</td><td>光ファイバでゲートトリガ。高電圧回路の絶縁に有効。</td></tr>
+      <tr><td>双方向サイリスタ</td><td>ASCR</td><td>対称型。逆方向耐圧が順方向と同じ。</td></tr>
+    </tbody>
+  </div>
+</section>
+
+<!-- ════════ QUIZ ════════ -->
+<section>
+  <div class="section-number">✓</div>
+  <h2>理解度チェック</h2>
+  <p class="section-desc">クイズをクリックして答えを確認しよう。</p>
+
+  <div class="quiz-box" onclick="this.classList.toggle('open')">
+    <div class="quiz-q">Q1. サイリスタがON状態を維持する現象を何と呼ぶ？</div>
+    <div class="quiz-a">✅ <strong>ラッチング（latching）</strong> または「自己保持効果」と呼びます。正帰還ループにより、ゲート信号がなくても主電流だけでON状態が維持されます。</div>
+    <div class="quiz-hint">👆 クリックして表示</div>
+  </div>
+
+  <div class="quiz-box" onclick="this.classList.toggle('open')">
+    <div class="quiz-q">Q2. サイリスタの構造は何層？</div>
+    <div class="quiz-a">✅ <strong>4層（P-N-P-N）</strong> 構造です。3つのPN接合（J₁, J₂, J₃）を持ちます。J₂が逆バイアス → オフ状態、J₂が降伏（または正帰還で打破）→ オン状態。</div>
+    <div class="quiz-hint">👆 クリックして表示</div>
+  </div>
+
+  <div class="quiz-box" onclick="this.classList.toggle('open')">
+    <div class="quiz-q">Q3. 交流回路でサイリスタが自然にOFFになるタイミングは？</div>
+    <div class="quiz-a">✅ <strong>電流がゼロになる瞬間（ゼロクロス）</strong> です。交流の半波ごとに電流がゼロになるため、そこで保持電流を下回り、サイリスタは自動的にOFFします。これが交流位相制御の基本です。</div>
+    <div class="quiz-hint">👆 クリックして表示</div>
+  </div>
+
+  <div class="quiz-box" onclick="this.classList.toggle('open')">
+    <div class="quiz-q">Q4. サイリスタのゲートにはどんな信号を入れる？</div>
+    <div class="quiz-a">✅ <strong>短い正の電流パルス</strong> です。数十〜数百mA、数μs〜数十μs程度のパルスで十分です。注意：ゲートに連続的に電流を流し続ける必要はありません（ラッチングするから）。</div>
+    <div class="quiz-hint">👆 クリックして表示</div>
+  </div>
+</section>
+
+<!-- ════════ まとめ ════════ -->
+<section>
+  <div class="section-number">★</div>
+  <h2>まとめ</h2>
+
+  <div class="card" style="border-left: 4px solid var(--accent);">
+    <p><strong>✅ サイリスタの本質 ── たった3つのポイント</strong></p>
+    <ol>
+      <li><strong>4層PNPN構造</strong> の半導体スイッチ。3端子（A, K, G）。</li>
+      <li><strong>ゲートパルスでON</strong> するが、<strong>自分ではOFFできない</strong>（ラッチング素子）。OFFには外部転流（電流減少・逆電圧）が必要。</li>
+      <li><strong>大電力・高電圧のスイッチング</strong> に最も適しており、HVDCや大規模モーター駆動で今も現役。</li>
+    </ol>
+  </div>
+
+  <p style="text-align:center;color:var(--text-dim);margin-top:32px;">
+    半導体デバイスの進化によってIGBTやMOSFETに置き換わりつつある部分もありますが、<br>
+    Mega Watt 級の世界ではサイリスタの <span class="highlight">堅牢性・大容量性・コスト優位</span> は今も揺るぎません。
+  </p>
+</section>
+
+</div><!-- /.container -->
+
+<footer>
+  作成: Hermes Agent &nbsp;|&nbsp; 図解で学ぶパワーエレクトロニクス &nbsp;|&nbsp; サイリスタの仕組み
+</footer>
+
+<script>
+  // スクロールアニメーション用の簡単なオブザーバ
+  document.querySelectorAll('.card, .anatomy-item, .step-item, .timeline .tl-item').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = 'opacity .5s ease, transform .5s ease';
+  });
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.style.opacity = '1';
+        entry.target.style.transform = 'translateY(0)';
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.card, .anatomy-item, .step-item, .timeline .tl-item').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
